@@ -1,61 +1,66 @@
-# Manuel Complet du Développeur : Open RPG Engine (2D Pixel Art)
+# Complete Developer Manual: Open RPG Engine (2D Pixel Art)
 
-Bienvenue dans la documentation officielle d'**Open RPG Engine**. Ce guide détaille l'architecture modulaire du moteur, son agnosticisme strict (moteur vierge de tout asset prédéfini), ainsi que le pipeline complet d'intégration pour tout type de ressources (spritesheets de personnages, tilesets, cartes, bruitages SFX, musiques).
-
----
-
-## 📑 Sommaire
-1. [Philosophie : Un Moteur 100% Vierge d'Assets](#1-philosophie--un-moteur-100-vierge-dassets)
-2. [Pipeline d'Intégration des Assets (Images, Spritesheets & Animations)](#2-pipeline-dintégration-des-assets-images-spritesheets--animations)
-   - [Chargement d'images et découpage de Spritesheets](#chargement-dimages-et-découpage-de-spritesheets)
-   - [Système d'Animation Personnage & Entités](#système-danimation-personnage--entités)
-   - [Mécanisme de Fallback (Placeholder Damier Sécurisé)](#mécanisme-de-fallback-placeholder-damier-sécurisé)
-3. [Pipeline de Création de Cartes Universelles (Tilemap)](#3-pipeline-de-création-de-cartes-universelles-tilemap)
-   - [Méthode 1 : Cartes par Grilles ASCII (Idéal pour prototyper)](#méthode-1--cartes-par-grilles-ascii-idéal-pour-prototyper)
-   - [Méthode 2 : Matrices 2D](#méthode-2--matrices-2d)
-   - [Méthode 3 : Import / Export JSON (Compatible éditeurs)](#méthode-3--import--export-json-compatible-éditeurs)
-   - [Tuiles Animées (Eau, Lave, Flambeaux)](#tuiles-animées-eau-lave-flambeaux)
-4. [Pipeline Audio : Bruitages (SFX) et Musiques](#4-pipeline-audio--bruitages-sfx-et-musiques)
-   - [Chargement de fichiers audio externes (.wav, .ogg, .mp3)](#chargement-de-fichiers-audio-externes-wav-ogg-mp3)
-   - [Synthétiseur Procédural 8-bit (Sans fichier externe)](#synthétiseur-procédural-8-bit-sans-fichier-externe)
-5. [Tutoriel : Créer un Nouveau RPG avec le Moteur](#5-tutoriel--créer-un-nouveau-rpg-avec-le-moteur)
-6. [Référence Exhaustive des API par Module](#6-référence-exhaustive-des-api-par-module)
-7. [Directives Open Source & Déploiement](#7-directives-open-source--déploiement)
+Welcome to the official **Open RPG Engine** documentation. This guide covers the engine's modular architecture, its strict asset-agnostic design (an engine completely free of predefined assets), as well as the complete integration pipeline for all types of resources (character spritesheets, tilesets, maps, sound effects (SFX), music).
 
 ---
 
-## 1. Philosophie : Un Moteur 100% Vierge d'Assets
+## 📑 Table of Contents
 
-Conformément à la vision initiale définie dans `idee.txt` :
-> *« Le moteur doit être entièrement vierge au départ : aucun univers, aucune histoire, aucun personnage ou contenu prédéfini. »*
-
-- Le dossier `engine/` ne contient **aucun sprite, aucun son et aucun nom de héros ou de décor en dur**.
-- Toutes les ressources (graphismes, animations, sons, quêtes, monstres) sont injectées par le jeu (`game/`).
-- Le moteur fournit uniquement les abstractions, la gestion mémoire, les calculs physiques de collision, le rendu pixel art, l'EventBus, la caméra et les systèmes de jeu.
+1. [Philosophy: A 100% Asset-Free Engine](#1-philosophy-a-100-asset-free-engine)
+2. [Asset Integration Pipeline (Images, Spritesheets & Animations)](#2-asset-integration-pipeline-images-spritesheets--animations)
+   - [Loading Images and Splitting Spritesheets](#loading-images-and-splitting-spritesheets)
+   - [Character & Entity Animation System](#character--entity-animation-system)
+   - [Fallback Mechanism (Secure Checkerboard Placeholder)](#fallback-mechanism-secure-checkerboard-placeholder)
+3. [Universal Map Creation Pipeline (Tilemap)](#3-universal-map-creation-pipeline-tilemap)
+   - [Method 1: ASCII Grid Maps (Ideal for Prototyping)](#method-1-ascii-grid-maps-ideal-for-prototyping)
+   - [Method 2: 2D Matrices](#method-2-2d-matrices)
+   - [Method 3: JSON Import / Export (Editor Compatible)](#method-3-json-import--export-editor-compatible)
+   - [Animated Tiles (Water, Lava, Torches)](#animated-tiles-water-lava-torches)
+4. [Audio Pipeline: Sound Effects (SFX) and Music](#4-audio-pipeline-sound-effects-sfx-and-music)
+   - [Loading External Audio Files (.wav, .ogg, .mp3)](#loading-external-audio-files-wav-ogg-mp3)
+   - [Procedural 8-bit Synthesizer (No External Files)](#procedural-8-bit-synthesizer-no-external-files)
+5. [Tutorial: Creating a New RPG with the Engine](#5-tutorial-creating-a-new-rpg-with-the-engine)
+6. [Comprehensive API Reference by Module](#6-comprehensive-api-reference-by-module)
+7. [Open Source & Deployment Guidelines](#7-open-source--deployment-guidelines)
 
 ---
 
-## 2. Pipeline d'Intégration des Assets (Images, Spritesheets & Animations)
+## 1. Philosophy: A 100% Asset-Free Engine
 
-Le module `engine.graphics.pixel_assets.AssetManager` sert de registre universel pour toutes les textures 2D du jeu.
+In accordance with the initial vision defined in `idee.txt`:
 
-### Chargement d'images et découpage de Spritesheets
+> *"The engine must be completely empty from the start: no universe, no story, no predefined characters or content."*
 
-#### 1. Charger une image individuelle
+- The `engine/` directory contains **no sprites, no sounds, and no hardcoded hero or environment names**.
+- All resources (graphics, animations, sounds, quests, monsters) are injected by the game itself (`game/`).
+- The engine only provides abstractions, memory management, physical collision calculations, pixel art rendering, the EventBus, the camera, and game systems.
+
+---
+
+## 2. Asset Integration Pipeline (Images, Spritesheets & Animations)
+
+The `engine.graphics.pixel_assets.AssetManager` module serves as a universal registry for all 2D textures used by the game.
+
+### Loading Images and Splitting Spritesheets
+
+#### 1. Loading an Individual Image
+
 ```python
 from engine.graphics.pixel_assets import AssetManager
 
-# Charge 'assets/tiles/grass.png' avec canal alpha transparent
+# Loads 'assets/tiles/grass.png' with a transparent alpha channel
 AssetManager.load_image(key="tile_grass", filepath="assets/tiles/grass.png")
 
-# Charge une image avec couleur de transparence (ColorKey)
+# Loads an image using a transparency color (ColorKey)
 AssetManager.load_image(key="mon_sprite", filepath="assets/hero.bmp", colorkey=(255, 0, 255))
 ```
 
-#### 2. Découper automatiquement une planche de sprites (Spritesheet)
-Si vous avez une image contenant plusieurs frames alignées (ex: 4 colonnes x 4 lignes de 16x16 pixels) :
+#### 2. Automatically Splitting a Sprite Sheet (Spritesheet)
+
+If you have an image containing multiple aligned frames (e.g., 4 columns x 4 rows of 16x16 pixels):
+
 ```python
-# Découpe et enregistre automatiquement : "hero_walk_0", "hero_walk_1", "hero_walk_2", etc.
+# Automatically splits and registers: "hero_walk_0", "hero_walk_1", "hero_walk_2", etc.
 keys = AssetManager.load_spritesheet(
     filepath="assets/characters/hero_walk.png",
     frame_width=16,
@@ -64,7 +69,8 @@ keys = AssetManager.load_spritesheet(
 )
 ```
 
-#### 3. Enregistrer des surfaces créées par le code (ex: générées procéduralement)
+#### 3. Registering Surfaces Created by Code (e.g., Procedurally Generated)
+
 ```python
 import pygame
 
@@ -75,45 +81,45 @@ AssetManager.register_surface("mon_projectile", surface)
 
 ---
 
-### Système d'Animation Personnage & Entités
+### Character & Entity Animation System
 
-Le contrôleur `AnimationController` (dans `engine.graphics.animation`) permet d'animer n'importe quelle entité (joueur, monstres, PNJ) avec un nombre quelconque de directions et d'états.
+The `AnimationController` (located in `engine.graphics.animation`) allows any entity (player, monsters, NPCs) to be animated with any number of directions and states.
 
 ```python
 from engine.graphics.animation import AnimationController, Animation
 
-# 1. Créer le contrôleur
+# 1. Create the controller
 animator = AnimationController()
 
-# 2. Ajouter les animations par clés d'assets
+# 2. Add animations using asset keys
 animator.add_animation("idle_down", Animation(frames=["hero_down_0"], frame_duration=1.0))
 animator.add_animation("walk_down", Animation(frames=["hero_down_0", "hero_down_1"], frame_duration=0.18))
 animator.add_animation("walk_up",   Animation(frames=["hero_up_0", "hero_up_1"], frame_duration=0.18))
 animator.add_animation("attack",    Animation(frames=["hero_atk_0", "hero_atk_1", "hero_atk_2"], frame_duration=0.10, loop=False))
 
-# 3. Ou découper directement une ligne de spritesheet en mémoire
+# 3. Or directly split a spritesheet row in memory
 animator.add_animation("spell_cast", Animation.from_spritesheet(sheet_surf, row=2, num_frames=4, frame_width=16, frame_height=16))
 
-# 4. Assigner l'animateur au joueur ou à un monstre
+# 4. Assign the animator to the player or a monster
 from engine.entities.player import Player
 player = Player(x=100, y=100, animator=animator)
 ```
 
 ---
 
-### Mécanisme de Fallback (Placeholder Damier Sécurisé)
+### Fallback Mechanism (Secure Checkerboard Placeholder)
 
-Si le jeu tente d'afficher une texture non encore dessinée ou manquante, **le moteur ne crashe jamais** : il renvoie un damier standard magenta et noir (`AssetManager.get_placeholder`). Cela permet aux développeurs de tester leur gameplay avant même d'avoir finalisé les graphismes finaux.
+If the game attempts to display a texture that has not yet been created or is missing, **the engine never crashes**: it returns a standard magenta and black checkerboard (`AssetManager.get_placeholder`). This allows developers to test their gameplay even before the final graphics have been completed.
 
 ---
 
-## 3. Pipeline de Création de Cartes Universelles (Tilemap)
+## 3. Universal Map Creation Pipeline (Tilemap)
 
-L'Open RPG Engine permet de concevoir des cartes de toutes tailles de 3 manières ultra-simples :
+Open RPG Engine allows you to create maps of any size using 3 extremely simple methods:
 
-### Méthode 1 : Cartes par Grilles ASCII (Idéal pour prototyper)
+### Method 1: ASCII Grid Maps (Ideal for Prototyping)
 
-Permet de dessiner des niveaux directement dans le code source avec des caractères textuels :
+This method allows you to design levels directly in the source code using text characters:
 
 ```python
 from engine.world.tilemap import Tilemap
@@ -136,22 +142,22 @@ layers = {
     ]
 }
 
-# La légende associe chaque caractère à une texture enregistrée
+# The legend associates each character with a registered texture
 legend = {
     ".": "tile_grass",
     "#": "tile_wall_stone",
     "F": "tile_flowers"
 }
 
-# Génère la carte, les couches et le maillage de collision automatiquement
+# Automatically generates the map, layers, and collision mesh
 map_village = Tilemap.from_ascii("village", layers, legend, tile_size=16)
 ```
 
-Dans la couche `solid`, les espaces `' '` et points `'.'` sont automatiquement considérés comme du vide franchissable.
+In the `solid` layer, spaces `' '` and periods `'.'` are automatically treated as empty, traversable space.
 
 ---
 
-### Méthode 2 : Matrices 2D
+### Method 2: 2D Matrices
 
 ```python
 ground_matrix = [
@@ -173,26 +179,26 @@ map_foret = Tilemap.from_matrices(
 
 ---
 
-### Méthode 3 : Import / Export JSON (Compatible éditeurs)
+### Method 3: JSON Import / Export (Editor Compatible)
 
-Vous pouvez sauvegarder et charger vos cartes sous forme de fichiers JSON :
+You can save and load your maps using JSON files:
 
 ```python
-# Sauvegarder
+# Save
 map_village.to_json("data/maps/village.json")
 
-# Charger
+# Load
 map_chargee = Tilemap.from_json("data/maps/village.json")
 ```
 
 ---
 
-### Tuiles Animées (Eau, Lave, Flambeaux)
+### Animated Tiles (Water, Lava, Torches)
 
-Pour animer l'eau, la lave ou des flambeaux sur vos cartes, enregistrez simplement l'alternance de frames :
+To animate water, lava, or torches on your maps, simply register the alternating frames:
 
 ```python
-# Fait osciller automatiquement toutes les tuiles 'eau' entre 'eau_1' et 'eau_2'
+# Automatically cycles all 'water' tiles between 'water_1' and 'water_2'
 map_village.register_animated_tile(
     base_key="eau",
     frame_keys=["eau_1", "eau_2", "eau_3"],
@@ -202,35 +208,35 @@ map_village.register_animated_tile(
 
 ---
 
-## 4. Pipeline Audio : Bruitages (SFX) et Musiques
+## 4. Audio Pipeline: Sound Effects (SFX) and Music
 
-Le `SoundManager` (`engine.audio.sound`) gère l'audio sans imposer aucun son au départ.
+The `SoundManager` (`engine.audio.sound`) handles audio without requiring any predefined sounds.
 
-### Chargement de fichiers audio externes (.wav, .ogg, .mp3)
+### Loading External Audio Files (.wav, .ogg, .mp3)
 
 ```python
-# 1. Bruitages ponctuels (SFX)
+# 1. Sound effects (SFX)
 engine.audio.load_sound("epee_coup", "assets/audio/sword.wav")
 engine.audio.load_sound("victoire",  "assets/audio/win.ogg")
 
-# Lecture dans le jeu
+# Playback in the game
 engine.audio.play("epee_coup", volume=0.8)
 
-# 2. Musique d'ambiance en streaming
+# 2. Streaming background music
 engine.audio.play_music("assets/audio/theme_village.mp3", loop=True, volume=0.6)
 
-# Contrôle de la musique
+# Music controls
 engine.audio.pause_music()
 engine.audio.resume_music()
 engine.audio.stop_music()
 ```
 
-### Synthétiseur Procédural 8-bit (Sans fichier externe)
+### Procedural 8-bit Synthesizer (No External Files)
 
-Si vous développez un jeu rétro ou participez à une Game Jam sans fichiers sons, vous pouvez générer vos propres bruitages 8-bit par code :
+If you are developing a retro game or participating in a Game Jam without audio files, you can generate your own 8-bit sound effects through code:
 
 ```python
-# Synthèse sinusoïdale (laser, sort magique, bip)
+# Sine wave synthesis (laser, magic spell, beep)
 engine.audio.register_synth_sound(
     key="sort_feu",
     duration=0.20,
@@ -239,7 +245,7 @@ engine.audio.register_synth_sound(
     wave_type="sine"
 )
 
-# Bruit blanc (coup, impact, explosion)
+# White noise (hit, impact, explosion)
 engine.audio.register_noise_sound(
     key="explosion",
     duration=0.15
@@ -250,11 +256,12 @@ engine.audio.play("sort_feu")
 
 ---
 
-## 5. Tutoriel : Créer un Nouveau RPG avec le Moteur
+## 5. Tutorial: Creating a New RPG with the Engine
 
-Voici la structure minimale pour créer votre propre jeu indépendant :
+Here is the minimal structure required to create your own independent game:
 
 ### `mon_jeu/main.py`
+
 ```python
 from engine.core import GameEngine
 from engine.scenes import Scene
@@ -264,12 +271,12 @@ from engine.camera import Camera
 
 class MaSceneDeJeu(Scene):
     def on_enter(self, **kwargs):
-        # 1. Charger mes assets
+        # 1. Load my assets
         self.engine.assets.load_image("sol", "assets/sol.png")
         self.engine.assets.load_image("mur", "assets/mur.png")
         self.engine.assets.load_image("heros", "assets/heros.png")
 
-        # 2. Créer ma carte
+        # 2. Create my map
         self.map = Tilemap.from_ascii(
             map_id="zone1",
             layers={
@@ -279,13 +286,13 @@ class MaSceneDeJeu(Scene):
             legend={".": "sol", "#": "mur"}
         )
 
-        # 3. Créer mon personnage et caméra
+        # 3. Create my character and camera
         self.player = Player(x=32, y=32)
         self.camera = Camera(self.engine.virtual_width, self.engine.virtual_height)
         self.camera.set_bounds(self.map.pixel_width, self.map.pixel_height)
 
     def update(self, dt):
-        # Déplacements avec collisions physiques
+        # Movement with physical collisions
         self.player.velocity = self.engine.input.get_movement_vector()
         self.player.move_with_collision(dt, self.map.solid_rects)
         self.camera.follow(self.player.rect)
@@ -306,43 +313,46 @@ if __name__ == "__main__":
 
 ---
 
-## 6. Référence Exhaustive des API par Module
+## 6. Comprehensive API Reference by Module
 
-| Module | Rôle | Classes Clés |
+| Module | Purpose | Key Classes |
 |---|---|---|
-| `engine.core` | Boucle de jeu, canvas pixel virtuel et initialisation | `GameEngine` |
-| `engine.scenes` | Gestionnaire d'écrans et d'états | `Scene`, `SceneManager` |
-| `engine.input` | Entrées configurables (ZQSD, flèches, souris virtuelle) | `InputManager` |
-| `engine.events` | Système Publish/Subscribe découplé | `EventBus` |
-| `engine.camera` | Suivi lerp, limites de map, secousses d'écran | `Camera` |
-| `engine.graphics.pixel_assets` | Registre universel d'assets & découpe de spritesheets | `AssetManager` |
-| `engine.graphics.animation` | Séquences temporelles & contrôleur d'états | `Animation`, `AnimationController` |
-| `engine.graphics.lighting` | Éclairage 2D, halos lumineux et cycle Jour/Nuit | `LightingSystem`, `LightSource` |
-| `engine.graphics.pixel_font` | Rendu de texte net avec ombrage rétro | `PixelFont` |
-| `engine.world.tilemap` | Cartes multi-couches (sol, détails, murs, toits) | `Tilemap`, `TileLayer` |
-| `engine.world.weather` | Météo particulaire (feuilles, braises, pluie, neige) | `WeatherSystem` |
-| `engine.world.transitions` | Téléporteurs, portes à clés et coffres | `TransitionTrigger`, `ChestObject` |
-| `engine.entities.character` | Hitbox aux pieds, glissement mural indépendant | `Character` |
-| `engine.entities.player` | Contrôleur joueur, armes, magie et inventaire | `Player` |
-| `engine.entities.npc` | PNJ interactifs avec dialogues [E] | `NPC` |
-| `engine.entities.ai` | IA autonome et Boss multi-phases enragé | `Enemy`, `BossEnemy` |
-| `engine.rpg.stats` | PV, Mana, Attaque, Défense, Progression d'XP | `Stats` |
-| `engine.rpg.inventory` | Sac à dos, consommables et équipement | `Item`, `Inventory`, `Equipment` |
-| `engine.rpg.combat` | Épée orientée, boules de feu, popups de dégâts | `MeleeSlash`, `Projectile`, `DamageText` |
-| `engine.rpg.dialogue` | Arbres narratifs à choix et conditions | `DialogueTree`, `DialogueNode`, `DialogueChoice` |
-| `engine.rpg.quests` | Objectifs automatisés par EventBus | `Quest`, `QuestObjective`, `QuestManager` |
-| `engine.audio.sound` | Sons WAV/OGG, musiques et synthétiseur 8-bit | `SoundManager` |
-| `engine.save` | Persistance et sauvegardes rapides JSON | `SaveSystem` |
+| `engine.core` | Game loop, virtual pixel canvas, and initialization | `GameEngine` |
+| `engine.scenes` | Screen and state management | `Scene`, `SceneManager` |
+| `engine.input` | Configurable inputs (WASD, arrow keys, virtual mouse) | `InputManager` |
+| `engine.events` | Decoupled Publish/Subscribe system | `EventBus` |
+| `engine.camera` | Lerp following, map boundaries, screen shake | `Camera` |
+| `engine.graphics.pixel_assets` | Universal asset registry & spritesheet splitting | `AssetManager` |
+| `engine.graphics.animation` | Timed sequences & state controller | `Animation`, `AnimationController` |
+| `engine.graphics.lighting` | 2D lighting, light halos, and Day/Night cycle | `LightingSystem`, `LightSource` |
+| `engine.graphics.pixel_font` | Crisp text rendering with retro shading | `PixelFont` |
+| `engine.world.tilemap` | Multi-layer maps (ground, details, walls, roofs) | `Tilemap`, `TileLayer` |
+| `engine.world.weather` | Particle-based weather (leaves, embers, rain, snow) | `WeatherSystem` |
+| `engine.world.transitions` | Teleporters, key-locked doors, and chests | `TransitionTrigger`, `ChestObject` |
+| `engine.entities.character` | Foot-based hitboxes, independent wall sliding | `Character` |
+| `engine.entities.player` | Player controller, weapons, magic, and inventory | `Player` |
+| `engine.entities.npc` | Interactive NPCs with [E] dialogues | `NPC` |
+| `engine.entities.ai` | Autonomous AI and multi-phase enraged Bosses | `Enemy`, `BossEnemy` |
+| `engine.rpg.stats` | HP, Mana, Attack, Defense, XP progression | `Stats` |
+| `engine.rpg.inventory` | Backpack, consumables, and equipment | `Item`, `Inventory`, `Equipment` |
+| `engine.rpg.combat` | Directional sword attacks, fireballs, damage popups | `MeleeSlash`, `Projectile`, `DamageText` |
+| `engine.rpg.dialogue` | Branching narrative trees with choices and conditions | `DialogueTree`, `DialogueNode`, `DialogueChoice` |
+| `engine.rpg.quests` | EventBus-driven automated objectives | `Quest`, `QuestObjective`, `QuestManager` |
+| `engine.audio.sound` | WAV/OGG sounds, music, and 8-bit synthesizer | `SoundManager` |
+| `engine.save` | Persistence and quick JSON saves | `SaveSystem` |
 
 ---
 
-## 7. Directives Open Source & Déploiement
+## 7. Open Source & Deployment Guidelines
 
-1. **Exécution des tests automatisés en mode *Headless* (Sans écran)** :
+1. **Running Automated Tests in Headless Mode (Without a Display)**:
+
    ```powershell
    python tests/test_engine.py
    ```
-2. **Compilation en binaire exécutable autonome (`.exe`)** :
+
+2. **Compiling a Standalone Executable Binary (`.exe`)**:
+
    ```powershell
    pip install pyinstaller
    pyinstaller --noconsole --onefile --name "MonRPG" main.py
