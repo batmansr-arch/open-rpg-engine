@@ -1,37 +1,37 @@
-# Documentation Officielle Développeur - Open RPG Engine
+# Official Developer Documentation - Open RPG Engine
 
-Guide complet et pratique pour concevoir un jeu de rôle (RPG) 2D Pixel Art en Python avec **Open RPG Engine**.
+Complete and practical guide to developing a 2D Pixel Art role-playing game (RPG) in Python using **Open RPG Engine**.
 
-Cette documentation présente exclusivement les outils, classes et méthodes accessibles aux développeurs pour créer un jeu, sans détails internes superflus.
-
----
-
-## 📑 Sommaire
-
-1. [Démarrage & Architecture d'un Jeu](#1-démarrage--architecture-dun-jeu)
-2. [Moteur Central (`GameEngine`)](#2-moteur-central-gameengine)
-3. [Gestion des Scènes (`Scene` & `SceneManager`)](#3-gestion-des-scènes-scene--scenemanager)
-4. [Contrôles & Entrées (`InputManager`)](#4-contrôles--entrées-inputmanager)
-5. [Système d'Événements Découplé (`EventBus`)](#5-système-dévénements-découplé-eventbus)
-6. [Graphismes, Sprites & Animations](#6-graphismes-sprites--animations)
-7. [Caméra 2D (`Camera`)](#7-caméra-2d-camera)
-8. [Cartes du Monde & Décors (`Tilemap` & `WorldManager`)](#8-cartes-du-monde--décors-tilemap--worldmanager)
-9. [Objets du Monde & Déclencheurs (`Transitions`, `Coffres`, `Pickups`)](#9-objets-du-monde--déclencheurs-transitions-coffres-pickups)
-10. [Personnages & Entités (`Character`, `Player`, `NPC`, `Enemy`, `BossEnemy`)](#10-personnages--entités-character-player-npc-enemy-bossenemy)
-11. [Système RPG : Statistiques, Inventaire & Équipement](#11-système-rpg--statistiques-inventaire--équipement)
-12. [Système de Combat (Mêlée, Sorts & Dégâts)](#12-système-de-combat-mêlée-sorts--dégâts)
-13. [Système de Dialogues JSON (`DialogueTree`)](#13-système-de-dialogues-json-dialoguetree)
-14. [Système de Quêtes JSON (`QuestManager`)](#14-système-de-quêtes-json-questmanager)
-15. [Interfaces Utilisateur Prêtes à l'Emploi (HUD, Menus, Journal)](#15-interfaces-utilisateur-prêtes-à-lemploi-hud-menus-journal)
-16. [Système Audio (`SoundManager`)](#16-système-audio-soundmanager)
-17. [Sauvegardes & Persistance (`SaveSystem`)](#17-sauvegardes--persistance-savesystem)
-18. [Ambiance : Éclairage & Météo](#18-ambiance--éclairage--météo)
+This documentation exclusively covers the tools, classes, and methods available to developers for building a game, without unnecessary internal implementation details.
 
 ---
 
-## 1. Démarrage & Architecture d'un Jeu
+## 📑 Table of Contents
 
-Tous les modules du moteur s'importent directement depuis le paquet racine `engine` :
+1. [Getting Started & Game Architecture](#1-getting-started--game-architecture)
+2. [Core Engine (`GameEngine`)](#2-core-engine-gameengine)
+3. [Scene Management (`Scene` & `SceneManager`)](#3-scene-management-scene--scenemanager)
+4. [Controls & Input (`InputManager`)](#4-controls--input-inputmanager)
+5. [Decoupled Event System (`EventBus`)](#5-decoupled-event-system-eventbus)
+6. [Graphics, Sprites & Animations](#6-graphics-sprites--animations)
+7. [2D Camera (`Camera`)](#7-2d-camera-camera)
+8. [World Maps & Environments (`Tilemap` & `WorldManager`)](#8-world-maps--environments-tilemap--worldmanager)
+9. [World Objects & Triggers (`Transitions`, `Chests`, `Pickups`)](#9-world-objects--triggers-transitions-chests-pickups)
+10. [Characters & Entities (`Character`, `Player`, `NPC`, `Enemy`, `BossEnemy`)](#10-characters--entities-character-player-npc-enemy-bossenemy)
+11. [RPG System: Stats, Inventory & Equipment](#11-rpg-system-stats-inventory--equipment)
+12. [Combat System (Melee, Spells & Damage)](#12-combat-system-melee-spells--damage)
+13. [JSON Dialogue System (`DialogueTree`)](#13-json-dialogue-system-dialoguetree)
+14. [JSON Quest System (`QuestManager`)](#14-json-quest-system-questmanager)
+15. [Ready-to-Use User Interfaces (HUD, Menus, Quest Log)](#15-ready-to-use-user-interfaces-hud-menus-quest-log)
+16. [Audio System (`SoundManager`)](#16-audio-system-soundmanager)
+17. [Saving & Persistence (`SaveSystem`)](#17-saving--persistence-savesystem)
+18. [Atmosphere: Lighting & Weather](#18-atmosphere-lighting--weather)
+
+---
+
+## 1. Getting Started & Game Architecture
+
+All engine modules can be imported directly from the root `engine` package:
 
 ```python
 from engine import (
@@ -40,34 +40,38 @@ from engine import (
 )
 ```
 
-Un projet typique s'organise ainsi :
-- **Fichier de lancement** (`main.py`) : initialise `GameEngine` et démarre la première scène.
-- **Dossier de scènes / logique** (`game/`) : vos scènes de jeu, menus, donjons.
-- **Dossier de ressources** (`assets/`) : images, spritesheets, musiques, quêtes et dialogues JSON.
+A typical project is organized as follows:
+
+- **Entry Point** (`main.py`): initializes `GameEngine` and starts the first scene.
+- **Scenes / Logic Directory** (`game/`): contains your game scenes, menus, and dungeons.
+- **Assets Directory** (`assets/`): contains images, spritesheets, music, JSON quests, and dialogue files.
 
 ---
 
-## 2. Moteur Central (`GameEngine`)
+## 2. Core Engine (`GameEngine`)
 
-### Utilité
-`GameEngine` initialise la fenêtre d'affichage, gère la boucle de jeu principale, la fréquence d'images (FPS) et propose un canvas virtuel basse résolution étiré en temps réel avec un filtre *nearest-neighbor* ultra net pour un authentique rendu Pixel Art.
+### Purpose
 
-### Paramètres du constructeur
-- `virtual_width` *(int, défaut: 384)* : largeur de la résolution pixel interne.
-- `virtual_height` *(int, défaut: 216)* : hauteur de la résolution pixel interne.
-- `scale` *(int, défaut: 3)* : facteur d'agrandissement de la fenêtre (ex: 384x216 x3 = 1152x648).
-- `fps` *(int, défaut: 60)* : fréquence maximale d'images par seconde.
-- `title` *(str, défaut: "Open RPG Pixel Engine")* : titre de la fenêtre.
+`GameEngine` initializes the display window, manages the main game loop and frame rate (FPS), and provides a low-resolution virtual canvas that is scaled in real time using an ultra-sharp *nearest-neighbor* filter for authentic Pixel Art rendering.
 
-### Propriétés et méthodes utiles
-- `engine.scenes` : gestionnaire de scènes (`SceneManager`).
-- `engine.input` : gestionnaire d'entrées (`InputManager`).
-- `engine.events` : bus d'événements (`EventBus`).
-- `engine.audio` : gestionnaire sonore (`SoundManager`).
-- `engine.assets` : gestionnaire de textures (`AssetManager`).
-- `engine.canvas` : surface `pygame.Surface` virtuelle sur laquelle les scènes effectuent leur rendu.
-- `engine.run()` : lance la boucle de jeu.
-- `engine.set_title(title)` : change le titre de la fenêtre.
+### Constructor Parameters
+
+- `virtual_width` *(int, default: 384)*: internal pixel resolution width.
+- `virtual_height` *(int, default: 216)*: internal pixel resolution height.
+- `scale` *(int, default: 3)*: window scaling factor (e.g., 384x216 x3 = 1152x648).
+- `fps` *(int, default: 60)*: maximum frame rate.
+- `title` *(str, default: "Open RPG Pixel Engine")*: window title.
+
+### Useful Properties & Methods
+
+- `engine.scenes`: scene manager (`SceneManager`).
+- `engine.input`: input manager (`InputManager`).
+- `engine.events`: event bus (`EventBus`).
+- `engine.audio`: audio manager (`SoundManager`).
+- `engine.assets`: texture manager (`AssetManager`).
+- `engine.canvas`: virtual `pygame.Surface` on which scenes are rendered.
+- `engine.run()`: starts the game loop.
+- `engine.set_title(title)`: changes the window title.
 
 ```python
 engine = GameEngine(virtual_width=384, virtual_height=216, scale=3, title="Mon Jeu")
@@ -76,108 +80,121 @@ engine.run()
 
 ---
 
-## 3. Gestion des Scènes (`Scene` & `SceneManager`)
+## 3. Scene Management (`Scene` & `SceneManager`)
 
-### Utilité
-Permet de structurer le jeu en états distincts (écran titre, scène de jeu dans le village, donjon, écran de fin).
+### Purpose
 
-### Classe de base `Scene`
-Pour créer une scène, héritez de `Scene` et implémentez les méthodes souhaitées :
-- `on_enter(**kwargs)` : appelée lors de l'activation de la scène.
-- `on_exit()` : appelée lorsque la scène est quittée.
-- `handle_event(event)` : reçoit les événements Pygame bruts (`pygame.KEYDOWN`, clics, etc.).
-- `update(dt)` : mise à jour logique à chaque frame (`dt` = temps écoulé en secondes).
-- `render(surface)` : dessin des éléments sur le canvas virtuel.
+Allows you to structure your game into distinct states (title screen, village gameplay scene, dungeon, ending screen).
 
-### Changement de scène
-Pour basculer d'une scène à l'autre :
+### Base Class `Scene`
+
+To create a scene, inherit from `Scene` and implement the methods you need:
+
+- `on_enter(**kwargs)`: called when the scene becomes active.
+- `on_exit()`: called when the scene is exited.
+- `handle_event(event)`: receives raw Pygame events (`pygame.KEYDOWN`, mouse clicks, etc.).
+- `update(dt)`: updates the game logic every frame (`dt` = elapsed time in seconds).
+- `render(surface)`: draws elements onto the virtual canvas.
+
+### Scene Switching
+
+To switch from one scene to another:
+
 ```python
 engine.scenes.change_scene(ma_nouvelle_scene, param1=valeur)
 ```
 
 ---
 
-## 4. Contrôles & Entrées (`InputManager`)
+## 4. Controls & Input (`InputManager`)
 
-Accessible via `engine.input`, ce système abstrait les touches physiques en actions de jeu.
+Accessible through `engine.input`, this system abstracts physical keys into in-game actions.
 
-### Actions configurées par défaut
-- `move_up` : Z, Flèche Haut
-- `move_down` : S, Flèche Bas
-- `move_left` : Q, Flèche Gauche
-- `move_right` : D, Flèche Droite
-- `attack` : Espace, Clic Gauche souris
-- `cast` : F, Clic Droit souris
-- `interact` : E, Entrée
-- `inventory` : I, Tab
-- `pause` : Échap
+### Default Configured Actions
 
-### Méthodes utiles
-- `get_movement_vector() -> pygame.Vector2` : renvoie un vecteur normalisé $(x, y)$ selon les touches directionnelles pressées (idéal pour le déplacement).
-- `is_action_pressed(action_name: str) -> bool` : vérifie si l'action est maintenue enfoncée.
-- `is_action_just_pressed(action_name: str) -> bool` : vérifie si l'action vient d'être pressée durant cette frame précise.
-- `mouse_pos_virtual -> tuple[int, int]` : coordonnées actuelles du curseur de la souris ramenées sur la grille pixel du canvas virtuel.
-- `bind_key(action_name: str, key_code: int)` : reconfigure ou ajoute une touche pour une action.
+- `move_up`: Z, Up Arrow
+- `move_down`: S, Down Arrow
+- `move_left`: Q, Left Arrow
+- `move_right`: D, Right Arrow
+- `attack`: Space, Left Mouse Button
+- `cast`: F, Right Mouse Button
+- `interact`: E, Enter
+- `inventory`: I, Tab
+- `pause`: Escape
+
+### Useful Methods
+
+- `get_movement_vector() -> pygame.Vector2`: returns a normalized `(x, y)` vector based on the directional keys currently pressed (ideal for movement).
+- `is_action_pressed(action_name: str) -> bool`: checks whether an action is currently being held down.
+- `is_action_just_pressed(action_name: str) -> bool`: checks whether an action was pressed during the current frame.
+- `mouse_pos_virtual -> tuple[int, int]`: current mouse cursor coordinates mapped to the pixel grid of the virtual canvas.
+- `bind_key(action_name: str, key_code: int)`: reconfigures or adds a key binding for an action.
 
 ---
 
-## 5. Système d'Événements Découplé (`EventBus`)
+## 5. Decoupled Event System (`EventBus`)
 
-Accessible via `engine.events`, l'EventBus permet aux différents sous-systèmes de communiquer sans être couplés (ex: la mort d'un monstre notifie automatiquement le système de quêtes).
+Accessible through `engine.events`, the EventBus allows different subsystems to communicate without being tightly coupled (e.g., when a monster dies, the quest system is automatically notified).
 
-### Méthodes utiles
-- `on(event_name: str, callback: Callable)` : s'abonne à un événement.
-- `off(event_name: str, callback: Callable)` : se désabonne d'un événement.
-- `emit(event_name: str, **kwargs)` : déclenche un événement en transmettant des données.
+### Useful Methods
+
+- `on(event_name: str, callback: Callable)`: subscribes to an event.
+- `off(event_name: str, callback: Callable)`: unsubscribes from an event.
+- `emit(event_name: str, **kwargs)`: triggers an event and passes data along with it.
 
 ```python
-# Écouter un événement
+# Listen for an event
 engine.events.on("entity_killed", mon_callback)
 
-# Émettre un événement
+# Emit an event
 engine.events.emit("entity_killed", entity_type="slime", gold_earned=10)
 ```
 
 ---
 
-## 6. Graphismes, Sprites & Animations
+## 6. Graphics, Sprites & Animations
 
 ### 6.1 `AssetManager`
-Registre central de textures garantissant l'absence de crashs : si une image demandée n'existe pas, un damier de sécurité magenta/noir est automatiquement affiché.
 
-- `AssetManager.load_directory(path: str)` : charge automatiquement toutes les images et planches de sprites d'un dossier.
-- `AssetManager.load_image(key: str, filepath: str)` : charge une image individuelle sous un nom de clé.
-- `AssetManager.load_spritesheet(filepath, frame_width, frame_height, key_prefix)` : découpe une planche de sprites en frames enregistrées sous `{key_prefix}_{index}`.
-- `AssetManager.register_surface(key: str, surface: pygame.Surface)` : enregistre en mémoire une surface créée par code.
-- `AssetManager.get(key: str, default_size=(16, 16))` : récupère une surface par sa clé.
-- `AssetManager.purge_unused()` : libère les textures inutilisées en mémoire.
+Central texture registry designed to prevent crashes: if a requested image does not exist, a magenta/black safety checkerboard is automatically displayed.
 
-#### Convention de nommage automatique
-Nommer un fichier `nom_WxH.png` (ex: `hero_16x16.png`) permet au moteur de le découper automatiquement sans aucune ligne de code.
+- `AssetManager.load_directory(path: str)`: automatically loads all images and spritesheets from a directory.
+- `AssetManager.load_image(key: str, filepath: str)`: loads an individual image under a specified key.
+- `AssetManager.load_spritesheet(filepath, frame_width, frame_height, key_prefix)`: splits a spritesheet into frames registered under `{key_prefix}_{index}`.
+- `AssetManager.register_surface(key: str, surface: pygame.Surface)`: registers a surface created programmatically in memory.
+- `AssetManager.get(key: str, default_size=(16, 16))`: retrieves a surface using its key.
+- `AssetManager.purge_unused()`: frees unused textures from memory.
+
+#### Automatic Naming Convention
+
+Naming a file `name_WxH.png` (e.g., `hero_16x16.png`) allows the engine to split it automatically without requiring any additional code.
 
 ### 6.2 `AnimationController`
-Gère les états d'animation d'une entité (`idle`, `walk`, etc.) et s'adapte automatiquement à la direction.
 
-- `AnimationController.auto(sprite_name: str, profile="4dir")` : configure automatiquement toutes les animations à partir d'un nom de sprite.
-- Profils disponibles :
-  - `"4dir"` *(défaut)* : Top-down 4 directions (`down`, `up`, `left`, `right`). Si la direction gauche n'est pas dessinée, elle est automatiquement générée par retournement horizontal de la droite.
-  - `"8dir"` : 8 directions avec repli automatique sur les 4 directions cardinales si les diagonales manquent.
-  - `"sideview"` : Vue de profil avec retournement horizontal automatique.
+Manages an entity's animation states (`idle`, `walk`, etc.) and automatically adapts to its direction.
+
+- `AnimationController.auto(sprite_name: str, profile="4dir")`: automatically configures all animations based on a sprite name.
+- Available profiles:
+  - `"4dir"` *(default)*: 4-direction top-down view (`down`, `up`, `left`, `right`). If the left-facing direction is not provided, it is automatically generated by horizontally flipping the right-facing animation.
+  - `"8dir"`: 8-direction movement, with automatic fallback to the 4 cardinal directions when diagonal animations are missing.
+  - `"sideview"`: side-view profile with automatic horizontal flipping.
 
 ---
 
-## 7. Caméra 2D (`Camera`)
+## 7. 2D Camera (`Camera`)
 
-### Utilité
-Permet de centrer la vue sur le joueur avec un suivi adouci (lerp), de restreindre les déplacements aux limites de la carte et de produire des secousses d'impact (*screen shake*).
+### Purpose
 
-### Méthodes utiles
-- `Camera(viewport_width: int, viewport_height: int)` : constructeur.
-- `set_bounds(width: int, height: int)` : définit la taille totale de la carte en pixels pour empêcher la caméra de sortir du décor.
-- `follow(target_rect: pygame.Rect, instant: bool = False)` : suit en douceur le rectangle cible (ou instantanément lors des téléportations).
-- `add_shake(magnitude: float, duration: float)` : déclenche une secousse d'écran (ex: impact de coup).
-- `apply(rect: pygame.Rect) -> pygame.Rect` : convertit un rectangle du monde en coordonnées d'affichage à l'écran.
-- `screen_to_world(pos: tuple[int, int]) -> tuple[int, int]` : convertit une coordonnée écran (ex: position souris) en coordonnée monde.
+Allows you to center the view on the player using smooth tracking (lerp), restrict camera movement to the map boundaries, and produce impact effects (*screen shake*).
+
+### Useful Methods
+
+- `Camera(viewport_width: int, viewport_height: int)`: constructor.
+- `set_bounds(width: int, height: int)`: defines the total map size in pixels to prevent the camera from moving outside the environment.
+- `follow(target_rect: pygame.Rect, instant: bool = False)`: smoothly follows the target rectangle (or instantly when teleporting).
+- `add_shake(magnitude: float, duration: float)`: triggers a screen shake (e.g., when an attack hits).
+- `apply(rect: pygame.Rect) -> pygame.Rect`: converts a world rectangle into screen display coordinates.
+- `screen_to_world(pos: tuple[int, int]) -> tuple[int, int]`: converts screen coordinates (e.g., mouse position) into world coordinates.
 
 ```python
 camera = Camera(384, 216)
@@ -188,22 +205,29 @@ camera.update(dt)
 
 ---
 
-## 8. Cartes du Monde & Décors (`Tilemap` & `WorldManager`)
+## 8. World Maps & Environments (`Tilemap` & `WorldManager`)
 
 ### 8.1 `Tilemap`
-Prend en charge les cartes multi-couches :
-- `ground` : sol de base (herbe, dalles, terre).
-- `detail` : décorations au sol (fleurs, chemins, tapis).
-- `solid` : obstacles infranchissables générant les collisions.
-- `fringe` : toits et canopées dessinés **au-dessus** des personnages pour l'effet de profondeur.
 
-#### Création de cartes
-1. **Via Tiled Map Editor (Recommandé)** :
+Supports multi-layer maps:
+
+- `ground`: base ground layer (grass, tiles, dirt).
+- `detail`: ground decorations (flowers, paths, carpets).
+- `solid`: impassable obstacles that generate collisions.
+- `fringe`: roofs and canopies rendered **above** characters to create depth.
+
+#### Creating Maps
+
+1. **Using Tiled Map Editor (Recommended)**:
+
    ```python
    tilemap = Tilemap.from_tiled_json("maps/village.json")
    ```
-   Lit les fichiers exportés depuis Tiled (`.json` ou `.tmj`), découpe les tilesets, configure les tuiles animées et extrait automatiquement les objets (points de spawn, portes, coffres).
-2. **Via grille ASCII (Idéal pour prototyper rapidement)** :
+
+   Reads files exported from Tiled (`.json` or `.tmj`), splits tilesets, configures animated tiles, and automatically extracts objects (spawn points, doors, chests).
+
+2. **Using ASCII Grids (Ideal for Rapid Prototyping)**:
+
    ```python
    tilemap = Tilemap.from_ascii(
        map_id="demo",
@@ -215,35 +239,42 @@ Prend en charge les cartes multi-couches :
    )
    ```
 
-#### Méthodes utiles
-- `get_nearby_solid_rects(query_rect) -> list[pygame.Rect]` : renvoie uniquement les obstacles solides situés à proximité immédiate de l'entité (requête spatiale rapide O(1)).
-- `get_spawn_point() -> tuple[int, int]` : renvoie la position du point de spawn défini dans la carte.
-- `render_ground(surface, camera)` : dessine les couches de sol et solides avec culling de visibilité caméra.
-- `render_fringe(surface, camera)` : dessine la couche haute (toits/arbres) au-dessus des entités.
+#### Useful Methods
+
+- `get_nearby_solid_rects(query_rect) -> list[pygame.Rect]`: returns only solid obstacles located immediately around an entity (fast O(1) spatial query).
+- `get_spawn_point() -> tuple[int, int]`: returns the position of the spawn point defined in the map.
+- `render_ground(surface, camera)`: renders the ground and solid layers with camera visibility culling.
+- `render_fringe(surface, camera)`: renders the upper layer (roofs/trees) above entities.
 
 ### 8.2 `WorldManager`
-Facilite la gestion de plusieurs cartes et leurs transitions :
-- `register_map(map_id, tilemap_or_path, weather="none", npcs=[], chests=[])` : enregistre une zone.
-- `change_map(map_id, player, spawn_pos=None)` : téléporte le joueur, change la carte active, recalibre la caméra et applique la météo associée.
+
+Simplifies the management of multiple maps and their transitions:
+
+- `register_map(map_id, tilemap_or_path, weather="none", npcs=[], chests=[])`: registers an area.
+- `change_map(map_id, player, spawn_pos=None)`: teleports the player, changes the active map, recalibrates the camera, and applies the associated weather.
 
 ---
 
-## 9. Objets du Monde & Déclencheurs (`Transitions`, `Coffres`, `Pickups`)
+## 9. World Objects & Triggers (`Transitions`, `Chests`, `Pickups`)
 
 ### `TransitionTrigger`
-Zone de passage entre différentes cartes :
+
+A transition zone between different maps:
+
 ```python
 door = TransitionTrigger(
     rect=pygame.Rect(160, 0, 32, 16),
     target_map_id="foret",
     target_spawn=(20, 100),
-    required_item_id="cle_foret",      # Optionnel
+    required_item_id="cle_foret",      # Optional
     lock_message="La grille est fermée à clé."
 )
 ```
 
 ### `ChestObject`
-Coffre au trésor interactif :
+
+An interactive treasure chest:
+
 ```python
 chest = ChestObject(
     chest_id="coffre_1",
@@ -251,82 +282,98 @@ chest = ChestObject(
     item=ma_potion,
     gold=50
 )
-# Ouverture lors de l'interaction
+
+# Opening the chest through interaction
 opened, message = chest.open(player)
 ```
 
 ### `PickupItem`
-Objet flottant au sol pouvant être ramassé au contact :
+
+A floating ground item that can be collected on contact:
+
 ```python
 pickup = PickupItem(item=ma_potion, x=120, y=80, quantity=1, auto_pickup=True)
-pickup.check_pickup(player)  # Ramasse automatiquement l'objet si collision
+pickup.check_pickup(player)  # Automatically collects the item if a collision occurs
 ```
 
 ---
 
-## 10. Personnages & Entités (`Character`, `Player`, `NPC`, `Enemy`, `BossEnemy`)
+## 10. Characters & Entities (`Character`, `Player`, `NPC`, `Enemy`, `BossEnemy`)
 
-Toutes les entités mobiles héritent de `Character` et disposent d'un tri de profondeur automatique (axe Y) : les entités situées plus bas à l'écran sont naturellement dessinées devant les autres.
+All moving entities inherit from `Character` and feature automatic depth sorting (Y-axis): entities positioned lower on the screen are naturally rendered in front of those positioned higher up.
 
-### 10.1 `Character` (Classe de base)
-- **Hitbox indépendante du sprite** : paramétrable via `hitbox_size=(w, h)` et `hitbox_offset=(ox, oy)`. Permet d'avoir un grand sprite avec une boîte de collision réduite aux pieds.
-- **Déplacement avec glissement** :
+### 10.1 `Character` (Base Class)
+
+- **Sprite-independent hitbox**: configurable through `hitbox_size=(w, h)` and `hitbox_offset=(ox, oy)`. Allows you to use a large sprite with a smaller collision box positioned around the feet.
+- **Movement with wall sliding**:
+
   ```python
   char.move_with_collision(dt, tilemap)
   ```
-  Fait glisser naturellement le personnage contre les murs sans blocage.
 
-### 10.2 `Player` (Le Joueur)
-Création en une seule ligne :
+  Allows the character to naturally slide along walls without getting stuck.
+
+### 10.2 `Player` (The Player)
+
+Create a player in a single line:
+
 ```python
 player = Player(x=80, y=110, sprite="hero", speed=95.0)
 ```
-Fonctionnalités prêtes à l'emploi :
-- `player.melee_attack() -> MeleeSlash` : déclenche une attaque à l'épée dans la direction de visée.
-- `player.cast_spell() -> Projectile` : lance un projectile magique en consommant du Mana.
-- `player.inventory` : inventaire du joueur.
-- `player.equipment` : pièces d'équipement (arme, baguette, armure).
-- `player.stats` : points de vie, mana, attaque, défense, niveau, XP.
-- `player.interaction_rect` : rectangle d'interaction situé devant le personnage.
 
-### 10.3 `NPC` (Personnage Non Joueur)
+Ready-to-use features:
+
+- `player.melee_attack() -> MeleeSlash`: performs a sword attack in the direction the player is facing.
+- `player.cast_spell() -> Projectile`: launches a magical projectile while consuming Mana.
+- `player.inventory`: the player's inventory.
+- `player.equipment`: equipped items (weapon, wand, armor).
+- `player.stats`: health points, mana, attack, defense, level, XP.
+- `player.interaction_rect`: interaction rectangle positioned in front of the character.
+
+### 10.3 `NPC` (Non-Player Character)
+
 ```python
 npc = NPC(
     x=100, y=80,
     name="Sage Eldrin",
     sprite="npc_elder",
-    dialogue="dialogues/eldrin.json",   # Chemin JSON ou objet DialogueTree
-    can_wander=True                     # Errance aléatoire
+    dialogue="dialogues/eldrin.json",   # JSON path or DialogueTree object
+    can_wander=True                     # Random wandering
 )
 ```
 
-### 10.4 `Enemy` & `BossEnemy` (Ennemis & Boss)
+### 10.4 `Enemy` & `BossEnemy` (Enemies & Bosses)
+
 ```python
-# Ennemi classique avec détection et poursuite du joueur
+# Standard enemy with player detection and pursuit
 enemy = Enemy("slime_1", x=150, y=80, enemy_type="slime", hp=35, attack=10, xp_reward=25)
 
-# Boss d'arène multi-phases avec phase enragée sous 50% de PV
+# Multi-phase arena boss with an enraged phase below 50% HP
 boss = BossEnemy("boss_1", x=200, y=100, name="Gardien", hp=200, attack=20)
 ```
-- `enemy.update_ai(dt, player.rect, tilemap)` : gère la détection, la trajectoire et les collisions physiques de l'ennemi.
-- `enemy.take_hit(damage, knockback_dir)` : inflige des dégâts avec recul physique.
+
+- `enemy.update_ai(dt, player.rect, tilemap)`: handles enemy detection, pathfinding, and physical collisions.
+- `enemy.take_hit(damage, knockback_dir)`: applies damage with physical knockback.
 
 ---
 
-## 11. Système RPG : Statistiques, Inventaire & Équipement
+## 11. RPG System: Stats, Inventory & Equipment
 
-### 11.1 Statistiques (`Stats`)
-Gère les caractéristiques évolutives d'une entité :
+### 11.1 Statistics (`Stats`)
+
+Manages an entity's evolving attributes:
+
 - `stats.hp`, `stats.max_hp`
-- `stats.mp`, `stats.max_mp` (avec régénération automatique paramétrable)
-- `stats.attack`, `stats.defense` (incluant les bonus d'équipement)
+- `stats.mp`, `stats.max_mp` (with configurable automatic regeneration)
+- `stats.attack`, `stats.defense` (including equipment bonuses)
 - `stats.level`, `stats.xp`
 - `stats.heal(amount)` / `stats.restore_mp(amount)`
 - `stats.take_damage(raw_damage)`
-- `stats.add_xp(amount)` : gère la progression et le passage automatique de niveaux.
+- `stats.add_xp(amount)`: handles progression and automatic level-ups.
 
-### 11.2 Objets (`Item` & `ItemCategory`)
-Catégories disponibles : `CONSUMABLE`, `WEAPON`, `ARMOR`, `WAND`, `KEY`.
+### 11.2 Items (`Item` & `ItemCategory`)
+
+Available categories: `CONSUMABLE`, `WEAPON`, `ARMOR`, `WAND`, `KEY`.
 
 ```python
 from engine import Item, ItemCategory
@@ -340,31 +387,34 @@ potion = Item(
 )
 ```
 
-### 11.3 Inventaire & Équipement (`Inventory` & `Equipment`)
+### 11.3 Inventory & Equipment (`Inventory` & `Equipment`)
+
 ```python
-# Ajouter ou vérifier des objets
+# Add or check items
 player.inventory.add_item(potion, quantity=2)
 player.inventory.has_item("potion_heal")
 
-# Équiper une arme ou armure
+# Equip a weapon or armor
 player.equipment.equip(epee, player.stats)
 ```
 
 ---
 
-## 12. Système de Combat (Mêlée, Sorts & Dégâts)
+## 12. Combat System (Melee, Spells & Damage)
 
-Composants d'effets visuels et de dégâts prêts à l'emploi :
-- `MeleeSlash(origin, aim_dir, damage, reach)` : arc de cercle tranchant orienté selon la visée.
-- `Projectile(x, y, direction, speed, damage, sprite_key)` : projectile magique ou flèche balistique arrêté par les obstacles solides.
-- `DamageText(x, y, damage, color)` : chiffre de dégâts flottant en pixel art avec disparition progressive.
+Ready-to-use visual effect and damage components:
+
+- `MeleeSlash(origin, aim_dir, damage, reach)`: directional sweeping sword attack.
+- `Projectile(x, y, direction, speed, damage, sprite_key)`: magical projectile or ballistic arrow that stops when hitting solid obstacles.
+- `DamageText(x, y, damage, color)`: floating Pixel Art damage number with gradual disappearance.
 
 ---
 
-## 13. Système de Dialogues JSON (`DialogueTree`)
+## 13. JSON Dialogue System (`DialogueTree`)
 
-### Format JSON d'un dialogue
-Créez un fichier `.json` structuré avec vos répliques, choix, conditions et actions :
+### Dialogue JSON Format
+
+Create a `.json` file containing your dialogue lines, choices, conditions, and actions:
 
 ```json
 {
@@ -389,24 +439,27 @@ Créez un fichier `.json` structuré avec vos répliques, choix, conditions et a
 }
 ```
 
-### Utilisation dans le code
+### Using It in Code
+
 ```python
-# Chargement direct
+# Direct loading
 tree = DialogueTree.from_json("dialogues/eldrin.json")
 
-# Lancement dans l'interface de dialogue
+# Start the dialogue in the dialogue interface
 dialogue_box.start_dialogue(tree)
 ```
 
-Conditions supportées sous forme de texte :
-- `"min_gold:20"` : accessible si le joueur a au moins 20 pièces d'or.
-- `"has_item:nom_item"` : accessible si le joueur possède l'objet.
+Supported conditions in text format:
+
+- `"min_gold:20"`: available if the player has at least 20 gold coins.
+- `"has_item:item_name"`: available if the player owns the specified item.
 
 ---
 
-## 14. Système de Quêtes JSON (`QuestManager`)
+## 14. JSON Quest System (`QuestManager`)
 
-### Format JSON d'une quête
+### Quest JSON Format
+
 ```json
 [
   {
@@ -429,55 +482,66 @@ Conditions supportées sous forme de texte :
 ]
 ```
 
-### Types d'objectifs pris en charge
-- `"kill"` : vaincre une entité (ex: `target: "goblin"` ou `target: "*"` pour n'importe quel monstre).
-- `"talk"` : parler à un PNJ (`target: "Sage Eldrin"`).
-- `"collect"` : ramasser un objet (`target: "potion_heal"`).
-- `"chest"` : ouvrir un coffre (`target: "coffre_crypte"`).
-- `"visit"` : explorer une carte (`target: "crypte"`).
+### Supported Objective Types
 
-### Utilisation dans le code
+- `"kill"`: defeat an entity (e.g., `target: "goblin"` or `target: "*"` for any monster).
+- `"talk"`: talk to an NPC (`target: "Sage Eldrin"`).
+- `"collect"`: collect an item (`target: "potion_heal"`).
+- `"chest"`: open a chest (`target: "coffre_crypte"`).
+- `"visit"`: explore a map (`target: "crypte"`).
+
+### Using It in Code
+
 ```python
 quest_mgr = QuestManager(event_bus=engine.events, auto_claim_rewards=True)
 quest_mgr.bind_player(player)
 
-# Chargement du fichier
+# Load the file
 quest_mgr.load_from_json("quests.json", items_lookup=mes_items)
 ```
-Grâce à la liaison avec l'`EventBus`, la mort d'un ennemi ou la discussion avec un PNJ met automatiquement à jour la quête et distribue les récompenses.
+
+Thanks to its connection with the `EventBus`, defeating an enemy or talking to an NPC automatically updates the quest and distributes its rewards.
 
 ---
 
-## 15. Interfaces Utilisateur Prêtes à l'Emploi (HUD, Menus, Journal)
+## 15. Ready-to-Use User Interfaces (HUD, Menus, Quest Log)
 
-Toutes les interfaces sont dessinées en pur pixel art et ne nécessitent aucun asset graphique externe obligatoire.
+All interfaces are rendered entirely in Pixel Art and do not require any mandatory external graphical assets.
 
-### 15.1 `PixelHUD` (Affichage tête haute)
-Affiche les jauges de PV/MP, le niveau, la quête active, la jauge de Boss et les notifications temporaires (toasts).
+### 15.1 `PixelHUD` (Heads-Up Display)
+
+Displays HP/MP bars, level, active quest, Boss health bar, and temporary notifications (toasts).
+
 ```python
 hud = PixelHUD(virtual_width, virtual_height)
 hud.show_toast("Objet obtenu : Épée de Fer !", duration=3.0)
 hud.render(surface, player, active_quest=quest_mgr.get_active_quest(), active_boss=mon_boss)
 ```
 
-### 15.2 `PixelDialogueBox` (Boîte de dialogue)
-Boîte de dialogue ornée avec affichage du nom de l'orateur et sélection des choix de réponses.
+### 15.2 `PixelDialogueBox` (Dialogue Box)
+
+Decorative dialogue box featuring speaker name display and response choice selection.
+
 ```python
 dialogue_box = PixelDialogueBox(virtual_width, virtual_height)
 dialogue_box.start_dialogue(tree)
 dialogue_box.render(surface, game_context)
 ```
 
-### 15.3 `PixelInventoryMenu` (Menu d'inventaire)
-Menu complet d'inventaire affichant les objets en sac, les statistiques, l'or et l'équipement (ouvrable via `toggle()`).
+### 15.3 `PixelInventoryMenu` (Inventory Menu)
+
+Complete inventory menu displaying carried items, statistics, gold, and equipment (can be opened using `toggle()`).
+
 ```python
 inv_menu = PixelInventoryMenu(virtual_width, virtual_height)
 inv_menu.toggle()
 inv_menu.render(surface, player)
 ```
 
-### 15.4 `PixelQuestLogUI` (Journal des Quêtes)
-Menu dédié affichant la liste des quêtes en cours et accomplies, avec le détail des objectifs cochés et des récompenses.
+### 15.4 `PixelQuestLogUI` (Quest Log)
+
+Dedicated menu displaying the list of ongoing and completed quests, including checked objectives and rewards.
+
 ```python
 quest_log = PixelQuestLogUI(virtual_width, virtual_height)
 quest_log.toggle()
@@ -486,53 +550,60 @@ quest_log.render(surface, quest_mgr)
 
 ---
 
-## 16. Système Audio (`SoundManager`)
+## 16. Audio System (`SoundManager`)
 
-Accessible via `engine.audio`.
+Accessible through `engine.audio`.
 
-### Réglage des volumes indépendants
+### Independent Volume Controls
+
 ```python
-# Volumes compris entre 0.0 et 1.0
+# Volumes range from 0.0 to 1.0
 engine.audio.set_volumes(master=1.0, sfx=0.8, music=0.6)
 ```
 
-### Bruitages (SFX)
-- `load_sound(key: str, filepath: str)` : charge un fichier `.wav` ou `.ogg`.
-- `load_directory(dir_path: str)` : charge automatiquement tous les bruitages d'un dossier.
-- `play_sfx(sound_name: str, volume: float = 1.0)` : joue un effet sonore.
+### Sound Effects (SFX)
 
-### Musique de fond (Streaming)
-- `play_music(filepath: str, loop: bool = True, volume: float = 1.0)` : lance une musique de fond en streaming (mp3, ogg).
+- `load_sound(key: str, filepath: str)`: loads a `.wav` or `.ogg` file.
+- `load_directory(dir_path: str)`: automatically loads all sound effects from a directory.
+- `play_sfx(sound_name: str, volume: float = 1.0)`: plays a sound effect.
+
+### Background Music (Streaming)
+
+- `play_music(filepath: str, loop: bool = True, volume: float = 1.0)`: starts streaming background music (mp3, ogg).
 - `stop_music()`, `pause_music()`, `resume_music()`
 
-### Synthétiseur rétro 8-bit procédural (Sans fichier audio)
-Permet d'ajouter des effets sonores rétro par code sans nécessiter de fichiers audio :
+### Procedural Retro 8-bit Synthesizer (No Audio Files)
+
+Allows you to add retro sound effects through code without requiring audio files:
+
 ```python
-# Crée un son d'impact rétro
+# Create a retro impact sound
 engine.audio.register_synth_sound("hit", duration=0.10, start_freq=200, end_freq=50, wave_type="square")
 engine.audio.play_sfx("hit")
 ```
 
 ---
 
-## 17. Sauvegardes & Persistance (`SaveSystem`)
+## 17. Saving & Persistence (`SaveSystem`)
 
-Le `SaveSystem` implémente une écriture atomique (via fichier temporaire et remplacement) pour empêcher toute corruption en cas d'interruption.
+`SaveSystem` implements atomic writing (using a temporary file followed by replacement) to prevent data corruption in case of interruption.
 
-### Sauvegarde simple
+### Basic Saving
+
 ```python
-# Enregistrer
+# Save
 SaveSystem.save_game("savegame.json", donnees_dict)
 
-# Charger
+# Load
 donnees = SaveSystem.load_game("savegame.json")
 
-# Vérifier existence
+# Check existence
 if SaveSystem.has_save("savegame.json"):
     pass
 ```
 
-### Sauvegarde par emplacements (Slots)
+### Save Slots
+
 ```python
 SaveSystem.save_slot(slot_number=1, game_state=donnees_dict)
 donnees = SaveSystem.load_slot(slot_number=1)
@@ -540,20 +611,26 @@ donnees = SaveSystem.load_slot(slot_number=1)
 
 ---
 
-## 18. Ambiance : Éclairage & Météo
+## 18. Atmosphere: Lighting & Weather
 
-### 18.1 Éclairage 2D dynamique (`LightingSystem` & `LightSource`)
-Gère un cycle jour/nuit progressif et des halos de lumière (torches de donjon, lanterne du joueur).
+### 18.1 Dynamic 2D Lighting (`LightingSystem` & `LightSource`)
+
+Handles a gradual day/night cycle and light halos (dungeon torches, player's lantern).
+
 ```python
 lighting = LightingSystem(virtual_width, virtual_height)
-# Ajouter une torche vacillante
+
+# Add a flickering torch
 lighting.add_light(LightSource(x=100, y=80, radius=50, color=(255, 140, 40)))
 lighting.render(surface, camera, player_screen_pos=(x, y))
 ```
 
-### 18.2 Météo particulaire (`WeatherSystem`)
-Gère des ambiances visuelles légères :
-- Types supportés : `"none"`, `"leaves"` (feuilles d'automne), `"embers"` (braises de donjon), `"rain"` (pluie), `"snow"` (neige).
+### 18.2 Particle Weather (`WeatherSystem`)
+
+Handles lightweight visual atmospheric effects:
+
+- Supported types: `"none"`, `"leaves"` (autumn leaves), `"embers"` (dungeon embers), `"rain"` (rain), `"snow"` (snow).
+
 ```python
 weather = WeatherSystem(virtual_width, virtual_height)
 weather.set_weather("leaves")
@@ -563,9 +640,9 @@ weather.render(surface)
 
 ---
 
-## 💡 Exemple Complet : "Mon Premier RPG" en 50 Lignes
+## 💡 Complete Example: "My First RPG" in 50 Lines
 
-Voici un script complet montrant comment assembler tous ces systèmes pour créer un jeu fonctionnel :
+Here is a complete script demonstrating how to combine all these systems to create a functional game:
 
 ```python
 from engine import (
@@ -583,7 +660,7 @@ class GamePlayScene(Scene):
         self.dialogue_box = PixelDialogueBox(engine.virtual_width, engine.virtual_height)
         self.quest_log = PixelQuestLogUI(engine.virtual_width, engine.virtual_height)
 
-        # 1. Carte en tuiles
+        # 1. Tile-based map
         self.tilemap = Tilemap.from_ascii(
             map_id="demo",
             layers={
@@ -594,10 +671,10 @@ class GamePlayScene(Scene):
         )
         self.camera.set_bounds(self.tilemap.pixel_width, self.tilemap.pixel_height)
 
-        # 2. Joueur en 1 ligne
+        # 2. Player created in one line
         self.player = Player(x=40, y=40, sprite="hero")
 
-        # 3. PNJ avec dialogue
+        # 3. NPC with dialogue
         dialogue = DialogueTree.from_dict({
             "root": "start",
             "nodes": {
@@ -610,10 +687,10 @@ class GamePlayScene(Scene):
         })
         self.npc = NPC(x=80, y=40, name="Guide", dialogue_tree=dialogue)
 
-        # 4. Ennemi
+        # 4. Enemy
         self.enemy = Enemy("slime_1", x=160, y=60, enemy_type="slime")
 
-        # 5. Quête reliée aux événements
+        # 5. Quest connected to events
         self.quest_mgr = QuestManager(event_bus=engine.events, auto_claim_rewards=True)
         self.quest_mgr.bind_player(self.player)
         self.quest_mgr.add_quest(Quest.from_dict({
@@ -644,7 +721,7 @@ class GamePlayScene(Scene):
         if self.dialogue_box.is_active or self.quest_log.is_open:
             return
 
-        # Déplacement et collisions O(1)
+        # Movement and O(1) collisions
         self.player.velocity = self.engine.input.get_movement_vector()
         self.player.move_with_collision(dt, self.tilemap)
         self.player.update(dt)
